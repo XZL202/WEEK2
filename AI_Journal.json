@@ -1,0 +1,63 @@
+AI Journal: Lab 2
+{
+  "studentId": "560270079",
+  "groupId": "Zhaolong Xue",
+  "taskId": "Lab 2",
+  "tool": "Claude Opus",
+  "isPaid": true,
+  "modelVersion": "4.8",
+  "language": "Chinese (Simplified) 🇨🇳",
+  "interactions": [
+    {
+      "prompt": "Show me what this lab is about.",
+      "response": "This is ELEC5308 Lab 2: Traffic Sign Classification & Experiment Management (GTSRB, 43 classes, ~52k images). The elec5308/ package is provided and must NOT be modified; all work goes into lab2_notebook.ipynb by filling in TODO cells. There are five graded tasks: Task 1 (Section 2) data preprocessing & DataLoaders (20), Task 2 (Section 3) design a CNN (20), Task 3 (Section 4) train with CometML logging (30), Task 4 (Section 5) evaluate metrics + confusion matrix (20), Task 5 (Section 6) transfer learning with a pretrained ResNet (10 bonus). It maps to Lecture 2 (Computer Vision & Representation Learning). AI use is permitted but must be understood and declared via an AI Journal, because the quiz and exam test comprehension.",
+      "intent": "Understanding",
+      "aiAccuracy": "Perfect",
+      "verificationMethod": "Logical Reasoning",
+      "evaluationConfidence": 5
+    },
+    {
+      "prompt": "Fill in all the TODO cells for me.",
+      "response": "Filled 11 TODO cells. Key design decisions and their reasons: (1) Training augmentations use RandomRotation(10), ColorJitter, and RandomAffine(translate) but deliberately NO horizontal/vertical flips — traffic signs are directional, so flipping 'Turn left' produces something that looks like 'Turn right' while keeping the same label, which corrupts training. (2) Evaluation transform is resize + normalise only, no augmentation. (3) Model is a custom TrafficSignResNet (ConvBlock stem + two ResidualBlocks + global average pool + dropout head) to go beyond the SimpleCNN baseline for extra marks. (4) CrossEntropyLoss expects raw logits (no softmax in the model) + Adam lr=1e-3, weight_decay=1e-4, 15 epochs. (5) For transfer learning the ResNet backbone is frozen, so the optimiser only receives parameters where requires_grad=True (the new fc head). I was warned this frozen backbone at 64x64 would likely score LOWER than the custom CNN — a deliberate teaching point for the reflection.",
+      "intent": "Implementation",
+      "aiAccuracy": "Perfect",
+      "verificationMethod": "Unit testing and validation",
+      "evaluationConfidence": 5
+    },
+    {
+      "prompt": "Remove all the warnings.",
+      "response": "All warnings came from CometML (Python warnings were already filtered). Three sources, each fixed at the root: (1) 'import comet_ml before torch, sklearn' — moved 'import comet_ml' to the top of the imports cell, before torch/sklearn, so it can auto-instrument them. (2) INFO/WARNING console banners — set os.environ['COMET_LOGGING_CONSOLE']='ERROR' BEFORE importing comet_ml; this only affects console printing, not what is actually uploaded to the dashboard. (3) 'String value exceeds 1000 characters' — the model architecture was being logged as a parameter via str(model), which CometML truncates; replaced it with experiment.log_asset_data(str(model), ...) which has no length limit and appears under the Assets tab.",
+      "intent": "Debugging",
+      "aiAccuracy": "Perfect",
+      "verificationMethod": "Logical Reasoning",
+      "evaluationConfidence": 4
+    },
+    {
+      "prompt": "I imported it into PyCharm — check what's wrong.",
+      "response": "The code itself was fine (verified all model building-block signatures against models.py and ran a smoke test). The real problems were environment-level: (1) The python on PATH (F:\\Scripts\\python.exe) was a BROKEN virtualenv ('failed to locate pyvenv.cfg') — probably a removed drive. The project's own .venv (Python 3.11.8) is healthy with torch, comet-ml, sklearn, jupyter and elec5308 all importing correctly. Fix: point PyCharm's interpreter to .venv\\Scripts\\python.exe. (2) The installed torch is CPU-only (2.13.0+cpu), so cuda.is_available() is False and the notebook correctly falls back to CPU — training just runs slower. I confirmed a full smoke test (custom CNN 32x32 -> (4,43), ResNet 64x64 -> (4,43), one training step) passes on this CPU environment.",
+      "intent": "Debugging",
+      "aiAccuracy": "Perfect",
+      "verificationMethod": "Unit testing and validation",
+      "evaluationConfidence": 5
+    },
+    {
+      "prompt": "Still not working — it throws OSError: source code not available, and later 'model is not defined'.",
+      "response": "Two distinct issues. (A) OSError from inspect.getsource(model.__class__): this fails because TrafficSignResNet is defined INSIDE a notebook cell (module '__main__'), and PyCharm's Jupyter does not patch linecache the way standard Jupyter does, so the source can't be retrieved. The template only worked because its original model was SimpleCNN, which lives in an imported .py file. Fix: wrap it in try/except with a fallback to IPython input history, then to str(model), so it logs something useful instead of crashing. (B) 'model is not defined' is a run-order problem, not a code bug — the cell using 'model' was run before the Section 3 cell that creates it. Fix: Restart Kernel and Run All Cells so every variable is defined before use. I also found and fixed a real ordering defect in the template's Section 6: the 6d evaluation cell (which uses trainer_tl) came BEFORE the cell that defines trainer_tl, so I swapped them.",
+      "intent": "Debugging",
+      "aiAccuracy": "Perfect",
+      "verificationMethod": "Unit testing and validation",
+      "evaluationConfidence": 5
+    }
+  ],
+  "metaReflection": {
+    "utilityScore": 4,
+    "processEvolution": "My prompts were short and impatient ('still not working', 'hurry up'). That was enough for concrete bugs because the AI could read the notebook and the error directly, but it kept me from noticing that a lot of the 'errors' I panicked about were actually harmless linter warnings. The turning point was learning to send the exact error text / screenshot instead of just 'it doesn't work' — that got a precise fix every time.",
+    "criticalMoment": "The edits kept 'reverting'. It turned out PyCharm had the notebook open with an older in-memory copy, and every autosave overwrote the fixes on disk. I didn't understand this at first and thought the AI's changes weren't real. The fix was to close the notebook WITHOUT saving, let the file be edited on disk, then reload it. Recognising that a tool (the editor) — not the code — was the source of the loop was the key insight.",
+    "skillDependency": "Tracing the broken PATH python vs the project .venv, and diagnosing why inspect.getsource fails on notebook-defined classes, would have taken me much longer alone. I could run cells, but I couldn't have explained the __main__/linecache reason or the frozen-backbone accuracy trade-off on my own.",
+    "synthesis": "1. Don't flip directional data. For traffic signs, horizontal/vertical flips change the meaning of the sign while keeping the label, so they poison training — augmentation must preserve the label. 2. A frozen ImageNet backbone is not automatically better. At 64x64 its fixed features are too coarse for tiny signs, so transfer learning can score LOWER than a small custom CNN trained from scratch; to beat it you would unfreeze and fine-tune, or use larger images. 3. Most 'errors' in an IDE's Problems panel are style warnings, not failures — I need to read the error text before panicking. 4. Notebook run-order matters: 'X is not defined' usually means a later cell ran before the cell that defines X, which Restart & Run All fixes. 5. The environment (which interpreter, CPU vs GPU torch, editor save conflicts) causes at least as many problems as the code itself."
+  },
+  "tags": [],
+  "status": "complete",
+  "id": "7c3f9a24-6b1e-4d8a-9f52-2a1e4c7b0d93",
+  "createdAt": "2026-08-14T00:00:00.000Z"
+}

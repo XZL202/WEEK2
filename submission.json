@@ -1,0 +1,23 @@
+{
+  "username": "xzl202",
+  "timestamp": "2026-08-15T14:09:15.241420",
+  "lab": "lab2",
+  "comet_url": "https://www.comet.com/xzl202/elec5308-lab2/58874dc0b68f4307a9d5729ccb84a595",
+  "M1_num_classes": 43,
+  "M1_train_size": 22644,
+  "M1_val_size": 3996,
+  "M1_test_size": 12630,
+  "M2_model_name": "TrafficSignResNet",
+  "M2_param_count": 1162091,
+  "M3_best_val_acc": 0.9964964964964965,
+  "M3_n_epochs": 15,
+  "M3_final_train_loss": 0.055979101715132006,
+  "M4_test_accuracy": 0.9474267616785431,
+  "M4_f1_macro": 0.9183810520212667,
+  "M4_f1_micro": 0.9474267616785431,
+  "M4_f1_weighted": 0.9471329995559175,
+  "M4_precision_macro": 0.9239508754485976,
+  "M4_recall_macro": 0.9241941388948466,
+  "M5_tl_test_accuracy": 0.5471100554235946,
+  "M5_tl_f1_macro": 0.4561303917152721
+}
